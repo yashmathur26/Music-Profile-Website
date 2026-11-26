@@ -24,7 +24,12 @@ export type FanRelease = {
   repostedNow: boolean | null;
 };
 
-export type LeaveAloneReason = "you_follow" | "big_account" | "many_uploads" | "gone";
+export type LeaveAloneReason =
+  | "you_follow"
+  | "big_account"
+  | "followed_by_follow"
+  | "many_uploads"
+  | "gone";
 
 /** Their standing in "like + repost future releases". */
 export type FanSaved = {

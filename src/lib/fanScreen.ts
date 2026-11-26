@@ -8,23 +8,23 @@ export type { LeaveAloneReason };
 /**
  * Who a release may act on.
  *
- * The release fan-out is meant for ordinary listeners - DJs who use SoundCloud
- * to find and download music. A like or repost from someone with an audience
- * of their own, or from someone the artist personally follows, reads as a
- * personal endorsement, and that isn't ours to borrow. So those fans stay
- * saved but are left alone: the release skips them and says why.
+ * Every saved fan gets the release. Follower count, whether the artist
+ * follows them, and whether someone the artist follows also follows them
+ * are not checked. Old release rows can still say why they were skipped
+ * before this; new sends do not write those reasons.
  *
- * Checked at release time rather than at sign-up, because both change: a fan
- * grows an audience, the artist follows someone new. The admin "Saved fans"
- * page runs the same check, so what it promises is what the release does.
+ * A deleted account is the one case still reported here, because there is
+ * nobody left to like or repost as.
  */
 
 export const LEAVE_ALONE = {
   /** At or above this many followers, they're an artist in their own right. */
   followers: 1000,
-  /** At or above this many uploads, they're releasing music, not just listening. */
+  /** Kept so older admin copy can still explain a historical skip. */
   uploads: 25
 } as const;
+
+const API_BASE = "https://api.soundcloud.com";
 
 export type ScProfile = {
   id: string;
@@ -101,14 +101,44 @@ export const loadProfileByUrl = async (url: string): Promise<ScProfile | null> =
 
 export const screenProfile = (
   profile: ScProfile | null,
-  following: Set<string>
+  _following: Set<string>
 ): Screen => {
   if (!profile) return { ok: false, reason: "gone" };
-  if (following.has(profile.id)) return { ok: false, reason: "you_follow" };
-  if (profile.followers >= LEAVE_ALONE.followers) return { ok: false, reason: "big_account" };
-  if (profile.uploads >= LEAVE_ALONE.uploads) return { ok: false, reason: "many_uploads" };
   return { ok: true };
 };
+
+/**
+ * True when someone the artist follows also follows this fan.
+ *
+ * Same fact either way: one of the artist's followings shows up in the fan's
+ * follower list. Fans at the follower cap are already skipped, so this walks
+ * at most a handful of pages and stops at the first hit.
+ */
+export const followedBySomeoneYouFollow = async (
+  fanId: string,
+  youFollow: Set<string>
+): Promise<boolean> => {
+  if (!fanId || youFollow.size === 0) return false;
+  let next: string | null =
+    `/users/${fanId}/followers?limit=200&linked_partitioning=true`;
+  type FollowersPage = { collection?: ScUser[]; next_href?: string | null };
+  for (let page = 0; next && page < 6; page++) {
+    const data: FollowersPage = await appGet<FollowersPage>(next);
+    const hit = (data.collection || []).some((user) =>
+      youFollow.has(numericId(user.id ?? user.urn))
+    );
+    if (hit) return true;
+    const href = data.next_href || "";
+    next = href.startsWith(API_BASE) ? href.slice(API_BASE.length) : null;
+  }
+  return false;
+};
+
+/** Same result as `screenProfile`. Kept so older callers stay valid. */
+export const screenFan = async (
+  profile: ScProfile | null,
+  _following: Set<string>
+): Promise<Screen> => screenProfile(profile, _following);
 
 /** How a release records a fan it skipped on purpose - see releaseRun.ts. */
 export const LEFT_ALONE_PREFIX = "left_alone:";

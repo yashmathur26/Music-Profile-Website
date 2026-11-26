@@ -131,6 +131,8 @@ const leaveAloneText = (fan: Fan, rules: FansPayload["rules"]) => {
       return "You follow them, so a like or repost would look like a personal shout-out.";
     case "big_account":
       return `Big account - ${compact(fan.followers ?? 0)} followers (the limit is ${rules.followers.toLocaleString()}).`;
+    case "followed_by_follow":
+      return "Someone you follow also follows them.";
     case "many_uploads":
       return `Puts out their own music - ${fan.uploads} uploads (the limit is ${rules.uploads}).`;
     case "gone":
@@ -613,9 +615,7 @@ export default function FansTab({ token }: { token: string }) {
             </div>
             <p className="text-[11px] text-white/35">
               The four dots are engagement: follows you, kept their likes, downloaded 2+ songs, gets
-              your releases. Releases leave alone anyone you follow, anyone with{" "}
-              {data.rules.followers.toLocaleString()}+ followers, and anyone with {data.rules.uploads}+
-              uploads.
+              your releases. Every saved fan gets the next release.
             </p>
           </div>
 

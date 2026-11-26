@@ -87,6 +87,7 @@ const trackIdFor = async (track: TrackConfig) => {
 const NOTES: Record<string, string> = {
   you_follow: "You follow them",
   big_account: "Big account",
+  followed_by_follow: "Followed by someone you follow",
   many_uploads: "Makes their own music",
   gone: "Account deleted",
   invalid_grant: "Disconnected from your site",

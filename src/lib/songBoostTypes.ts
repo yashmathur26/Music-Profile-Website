@@ -8,7 +8,7 @@ import type { SubscriberPlan } from "@/lib/subscriberPlan";
  * - live: their like/repost is up
  * - came_off: it was up, and came back off on schedule
  * - taken_out: you took them out by hand
- * - skipped: left alone on purpose (big account, someone you follow…)
+ * - skipped: left alone on an older send, or taken out by hand
  * - failed: SoundCloud refused, or their connection had died
  * - not_sent: you haven't sent this song to your fans
  */

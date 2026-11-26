@@ -589,7 +589,7 @@ function SubscriberPlanFields({
           <p className="text-sm font-medium text-white/85">Boost from your fans</p>
           <p className="mt-0.5 text-xs text-white/45">
             {fans > 0 ? `${fans} saved fan${fans === 1 ? "" : "s"}` : "Fans who download"} can like
-            and repost this song for you. Big accounts and people you follow are skipped.
+            and repost this song for you. Nobody is skipped for follower count or who follows whom.
           </p>
         </div>
         {send && fans > 0 && (
@@ -853,7 +853,7 @@ function GateRow({
           `${planSentence(plan, subscribers)}\n\n` +
           (announcement
             ? "Fans it already reached are skipped."
-            : "Big accounts and people you follow are skipped automatically.")
+            : "Every saved fan gets it.")
       )
     )
       return;

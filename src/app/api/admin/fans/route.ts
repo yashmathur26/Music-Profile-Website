@@ -4,10 +4,8 @@ import {
   LEFT_ALONE_PREFIX,
   ScProfile,
   artistId,
-  loadArtistFollowings,
   loadProfile,
-  loadProfileByUrl,
-  screenProfile
+  loadProfileByUrl
 } from "@/lib/fanScreen";
 import {
   ReleaseSubscriber,
@@ -254,7 +252,6 @@ export async function GET(request: NextRequest) {
   };
 
   const me = (await live("artist", artistId)) || "";
-  const following = (await live("followings", loadArtistFollowings)) || new Set<string>();
   const likers = new Map<string, Set<string>>();
   const reposters = new Map<string, Set<string>>();
 
@@ -301,28 +298,9 @@ export async function GET(request: NextRequest) {
 
     let saved: FanSaved | null = null;
     if (sub) {
-      // Judged on the live profile when there is one, else on the snapshot's
-      // numbers - the release itself always checks live before acting.
-      const basis: ScProfile | null | undefined =
-        profile !== undefined
-          ? profile
-          : snap
-            ? {
-                id: snap.id,
-                username: snap.username,
-                permalinkUrl: snap.permalinkUrl,
-                avatarUrl: snap.avatarUrl,
-                followers: snap.followers,
-                following: snap.followings,
-                uploads: snap.tracks,
-                city: snap.city,
-                country: snap.country
-              }
-            : undefined;
-      const screen = !sub.revoked_at && basis !== undefined ? screenProfile(basis, following) : null;
       saved = {
-        status: sub.revoked_at ? "ended" : screen && !screen.ok ? "left_alone" : "ready",
-        leaveAloneReason: screen && !screen.ok ? screen.reason : null,
+        status: sub.revoked_at ? "ended" : "ready",
+        leaveAloneReason: null,
         savedAt: sub.created_at,
         lastCheckedAt: sub.last_refreshed_at,
         endedAt: sub.revoked_at,
