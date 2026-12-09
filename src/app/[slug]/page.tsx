@@ -1,5 +1,4 @@
 import DownloadGate from "@/components/DownloadGate";
-import Sidebar from "@/components/Sidebar";
 import { nowPlayingEmbedUrl } from "@/lib/siteContent";
 import { getTrackPermalink } from "@/lib/tracks";
 import { findTrack, getAllTracks } from "@/lib/trackStore";
@@ -49,10 +48,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
         <div className="absolute inset-0 bg-gradient-to-b from-[#0c0614]/20 via-[#0c0614]/55 to-[#0c0614]/95" />
       </div>
 
-      <div className="relative flex min-h-screen w-full">
-        <Sidebar currentSlug={track.slug} tracks={tracks.map(({ slug, title }) => ({ slug, title }))} />
-
-        <div className="flex min-w-0 flex-1 items-start justify-center px-4 pb-28 pt-8 sm:px-8 lg:items-center lg:py-12">
+      <div className="relative flex min-h-screen w-full items-start justify-center px-4 pb-28 pt-8 sm:px-8 lg:items-center lg:py-12">
           <div className="grid w-full max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
             {/* Artwork + player */}
             <div className="mx-auto w-full max-w-sm lg:max-w-none">
@@ -101,7 +97,6 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
               </div>
             </div>
           </div>
-        </div>
       </div>
     </main>
   );

@@ -611,6 +611,11 @@ type FollowingsPage = {
   next_href?: string;
 };
 
+type PagedCollection<T> = {
+  collection?: T[];
+  next_href?: string;
+};
+
 /** Fallback verification when a write call is rejected but the fan may have
  * already followed manually. Paged, so only used off the happy path. */
 export const checkFollowing = async (accessToken: string, artistId: string) => {
@@ -626,6 +631,34 @@ export const checkFollowing = async (accessToken: string, artistId: string) => {
       data.collection?.some(
         (user) => numericId(user.id ?? user.urn) === artistId
       )
+    ) {
+      return true;
+    }
+
+    nextUrl = data.next_href
+      ? data.next_href.replace(API_BASE, "")
+      : null;
+  }
+
+  return false;
+};
+
+/**
+ * Same fallback for a repost: the write can be rejected after the fan already
+ * reposted by hand. `/me/reposts/tracks` is the track list itself, newest
+ * first, so a fresh repost is on the first page. Capped so a huge history
+ * can't hold the download button open.
+ */
+export const checkReposted = async (accessToken: string, trackId: string) => {
+  let nextUrl: string | null =
+    "/me/reposts/tracks?limit=200&linked_partitioning=true";
+
+  for (let page = 0; nextUrl && page < 15; page++) {
+    const data: PagedCollection<{ id?: number | string; urn?: string }> =
+      await asJson(await apiRequest(nextUrl, accessToken));
+
+    if (
+      data.collection?.some((track) => numericId(track.id ?? track.urn) === trackId)
     ) {
       return true;
     }

@@ -18,7 +18,6 @@ export async function POST(request: NextRequest) {
     typeof body?.track === "string" ? body.track : DEFAULT_TRACK_SLUG;
   const trackSlug = (await findTrack(requested))?.slug || DEFAULT_TRACK_SLUG;
   const prefs = {
-    repost: body?.repost !== false,
     comment:
       typeof body?.comment === "string"
         ? body.comment.trim().slice(0, 300) || undefined

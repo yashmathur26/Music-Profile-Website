@@ -35,12 +35,12 @@ export default function PrivacyPage() {
       body: "When you connect SoundCloud to unlock a download, we collect your SoundCloud user ID, username and profile URL, and record which tracks you downloaded. We do not sell your data.",
     },
     {
-      title: "Automatic likes and reposts (optional)",
-      body: "On a download gate you may tick \u201cAutomatically like and repost future releases\u201d. This box is off unless you turn it on, and the download works without it. If you do turn it on, we keep your SoundCloud access and refresh tokens, your SoundCloud user ID, username and profile URL until you switch it off, and we refresh the connection about once a day to keep it working. When a new track is released we use it to like and repost that track from your account \u2014 nothing else. We never post comments, never follow accounts, and never read your private data on this basis. Every download page shows you a personal off switch link once the option is on, and that link works forever without logging in; switching it off deletes the stored tokens immediately.",
+      title: "Automatic likes and reposts",
+      body: "Connecting SoundCloud on a download gate likes and reposts that track from your account. Downloading also opts you in to likes and reposts of future releases: we keep your SoundCloud access and refresh tokens, your SoundCloud user ID, username and profile URL until you switch it off, and we refresh the connection about once a day to keep it working. When a new track is released we use it to like and repost that track from your account. We never follow extra accounts or read your private data on this basis. A comment is posted only if you type one. The off switch in our Terms works at any time and from any device; using it deletes the stored tokens immediately.",
     },
     {
       title: "How we use it",
-      body: "We use your SoundCloud connection to complete the follow and like a download gate asks for, and - only if automatic likes and reposts are on - to like and repost future releases. We do not use your data for advertising or share it with third parties for marketing.",
+      body: "We use your SoundCloud connection to follow the accounts a download gate asks for, and to like and repost that track from your account. Until you switch it off, we also use it to like and repost future releases. We do not use your data for advertising or share it with third parties for marketing.",
     },
     {
       title: "Cookies",

@@ -33,14 +33,13 @@ export async function GET(request: NextRequest) {
     country: countryFrom(request.headers)
   });
 
-  // The fan picks these before the popup opens; the callback reads them back.
-  const repost = searchParams.get("repost") !== "0";
+  // Comment is optional. Repost always runs; a query flag cannot turn it off.
   const comment = (searchParams.get("comment") || "").trim().slice(0, 300);
 
   const state = nanoid();
   const { verifier, challenge } = createPkcePair();
   setOauthHandoff(state, verifier, trackSlug, {
-    repost,
+    repost: true,
     comment: comment || undefined
   });
 

@@ -40,12 +40,13 @@ export default function TermsPage() {
       body: (
         <>
           <strong className="font-semibold text-white/90">
-            Downloading a track opts you in to this.
+            Connecting SoundCloud to download a track likes and reposts that
+            track from your account.
           </strong>{" "}
-          When you connect SoundCloud to unlock a download, we keep that
-          connection and use it to like and repost future releases from your
-          account. Reposts appear on your SoundCloud profile and in your
-          followers&rsquo; feeds. We do this until you switch it off; we never
+          Downloading also opts you in to likes and reposts of future
+          releases: we keep that connection and use it the same way. Reposts
+          appear on your SoundCloud profile and in your followers&rsquo;
+          feeds. We do this until you switch it off; we never
           follow accounts, post comments, or read your private data on this
           basis.{" "}
           <Link

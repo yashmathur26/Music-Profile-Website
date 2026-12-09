@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
     });
 
     // This is the moment the fan asked for: follow the artist, like the
-    // track, and repost/comment if they opted in - all in one go.
+    // track, and repost it (plus a comment if they wrote one) - all in one go.
     const status = await runEngagement(slug, prefs);
 
     const country = countryFrom(request.headers);

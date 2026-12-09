@@ -1,6 +1,7 @@
 import {
   SoundcloudApiError,
   checkFollowing,
+  checkReposted,
   commentOnTrack,
   followUser,
   randomCommentSpot,
@@ -37,7 +38,8 @@ export type GateStatus = {
   username: string | null;
   /** Every configured account the gate follows, with its own state. */
   follows: FollowTarget[];
-  /** Shorthand for "every follow target is done" - what the gate unlocks on. */
+  /** Shorthand for "every follow target is done". The download also requires
+   * the repost. */
   followed: boolean;
   liked: boolean;
   reposted: boolean;
@@ -51,9 +53,8 @@ export type GateStatus = {
   error: string | null;
 };
 
-/** Repost/comment choices made by the fan before connecting. */
+/** Comment the fan typed before connecting. Repost is not optional. */
 export type EngagementPrefs = {
-  repost?: boolean;
   comment?: string;
 };
 
@@ -258,7 +259,7 @@ export const likeOtherSongs = async (downloadedSlug: string): Promise<string[]> 
 
 /**
  * Runs the actions the gate promises - follow every configured account, like
- * the track, and optionally repost and comment - on the fan's behalf, then
+ * the track, repost it, and comment if they wrote one - on the fan's behalf, then
  * records the result. Follow/like/repost are idempotent, so retries are safe;
  * the comment is guarded by the `commented` flag because SoundCloud will
  * happily post it twice.
@@ -369,14 +370,26 @@ export const runEngagement = async (
     }
   }
 
-  // Repost is opt-out (the checkbox defaults to on). Failures here never
-  // block the download - the follows are the gate.
-  if (prefs.repost !== false && !status.reposted) {
+  // The download stays locked until this repost lands. A rejected write can
+  // still mean they already reposted it themselves, so check before failing.
+  if (!status.reposted) {
     try {
       const trackId = await getTrackId(accessToken, trackSlug);
       if (trackId) {
-        status.reposted = await repostTrack(accessToken, trackId);
-        console.log(`[gate] repost track=${trackId} -> ok`);
+        try {
+          status.reposted = await repostTrack(accessToken, trackId);
+          console.log(`[gate] repost track=${trackId} -> ok`);
+        } catch (error) {
+          console.log(`[gate] repost FAILED: ${detailOf(error)}`);
+          const kind = describeError(error);
+          status.reposted = await checkReposted(accessToken, trackId);
+          if (!status.reposted) {
+            status.error = status.error || kind;
+            status.apiBlocked = status.apiBlocked || kind === "blocked";
+          }
+        }
+      } else {
+        status.error = status.error || "track_unresolved";
       }
     } catch (error) {
       console.log(`[gate] repost FAILED: ${detailOf(error)}`);
@@ -416,9 +429,9 @@ export const runEngagement = async (
     sc_verified: status.followed
   });
 
-  // The follows are what the gate is really for; a like that SoundCloud
-  // refuses shouldn't hold the download hostage.
-  status.unlocked = status.followed;
+  // Follows plus the repost. A like SoundCloud refuses still doesn't hold
+  // the file; a missing repost does.
+  status.unlocked = status.followed && status.reposted;
   return status;
 };
 

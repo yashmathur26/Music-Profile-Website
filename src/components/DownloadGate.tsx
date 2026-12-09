@@ -256,8 +256,8 @@ export default function DownloadGate({
     previewThankYou ? "Preview track" : null
   );
   const [notice, setNotice] = useState<string | null>(null);
-  // The fan's choices, made before the popup opens.
-  const [repost, setRepost] = useState(true);
+  // Optional comment, made before the popup opens. Repost is not a choice:
+  // every download gate reposts the track.
   const [comment, setComment] = useState("");
   // Downloading requires an explicit opt-in to the terms + cookie use.
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -435,7 +435,7 @@ export default function DownloadGate({
       if (!startedAt) return;
       if (Date.now() - startedAt < MANUAL_MIN_MS) {
         setNotice(
-          `Follow ${artistName} and like the track first.`
+          `Follow ${artistName}, like the track, and repost it first.`
         );
         return;
       }
@@ -448,7 +448,11 @@ export default function DownloadGate({
       // Only a confirmed follow unlocks anything.
       void verifyRef.current().then((result) => {
         if (!result?.unlocked) {
-          setNotice(`No follow yet. Follow ${artistName} on SoundCloud, then come back.`);
+          setNotice(
+            result?.followed
+              ? "Repost the track on SoundCloud, then come back."
+              : `Follow ${artistName}, like the track, and repost it, then come back.`
+          );
         }
       });
     };
@@ -472,10 +476,7 @@ export default function DownloadGate({
     setConnecting(true);
     postEngageRan.current = false;
 
-    const params = new URLSearchParams({
-      track: trackSlug,
-      repost: repost ? "1" : "0"
-    });
+    const params = new URLSearchParams({ track: trackSlug });
     const trimmed = comment.trim().slice(0, COMMENT_MAX);
     if (trimmed) params.set("comment", trimmed);
 
@@ -548,7 +549,6 @@ export default function DownloadGate({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           track: trackSlug,
-          repost,
           comment: comment.trim().slice(0, COMMENT_MAX) || undefined
         })
       });
@@ -684,7 +684,7 @@ export default function DownloadGate({
           {loaded && !(attempted && status.connected) && !manualMode && (
             <div className="space-y-4">
               <p className="text-sm text-white/60">
-                Follow {followPromise} and like the track to download it.
+                Follow {followPromise}, like the track, and repost it. The download opens once that’s done.
               </p>
 
               {/* Optional comment - leave it empty and nothing gets posted. */}
@@ -696,8 +696,6 @@ export default function DownloadGate({
                 placeholder="Add a comment"
                 className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 transition focus:border-violet-400/60 focus:bg-black/40 focus:outline-none"
               />
-
-              <PrefRow checked={repost} onChange={setRepost} label="Repost to my followers" />
 
               <button
                 onClick={handleConnect}
@@ -740,9 +738,7 @@ export default function DownloadGate({
                     <ActionRow done={status.followed} working={connecting} label={`Following ${artistName}`} />
                   )}
                   <ActionRow done={status.liked} working={connecting} label="Liked this track" />
-                  {(repost || status.reposted) && (
-                    <ActionRow done={status.reposted} working={connecting} label="Reposted to your followers" />
-                  )}
+                  <ActionRow done={status.reposted} working={connecting} label="Reposted to your followers" />
                   {(comment.trim() || status.commented) && (
                     <ActionRow done={status.commented} working={connecting} label="Comment posted" />
                   )}
@@ -770,7 +766,7 @@ export default function DownloadGate({
           {manualMode && (
             <div className="space-y-3">
               <p className="text-sm text-white/60">
-                Follow {artistName} and like the track, then come back.
+                Follow {artistName}, like the track, and repost it, then come back.
               </p>
               <button
                 onClick={handleManual}
@@ -783,7 +779,7 @@ export default function DownloadGate({
                 )}
               >
                 {connecting ? <Spinner className="h-5 w-5" /> : <SoundcloudIcon className="h-5 w-5" />}
-                {downloadReady ? "Unlocked" : connecting ? "Checking your follow…" : "Follow + like on SoundCloud"}
+                {downloadReady ? "Unlocked" : connecting ? "Checking SoundCloud…" : "Follow, like + repost on SoundCloud"}
               </button>
               {multiFollow && (
                 <p className="text-xs text-white/45">

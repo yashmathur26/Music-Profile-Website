@@ -15,17 +15,19 @@ import {
 } from "@/lib/gateEvents";
 
 /**
- * Whether the server itself saw this fan unlock the gate: the follows went
- * through (or were verified with a read) during an engagement run, which is
- * recorded in the gate cookie. That cookie is encrypted and authenticated
- * with a server-only key, so it can't be edited or forged in the browser - 
- * nothing the page says, and nothing typed into the console, counts.
+ * Whether the server itself saw this fan unlock the gate: the follows and the
+ * repost went through (or were verified with a read) during an engagement
+ * run, which is recorded in the gate cookie. That cookie is encrypted and
+ * authenticated with a server-only key, so it can't be edited or forged in
+ * the browser - nothing the page says, and nothing typed into the console,
+ * counts.
  */
 const unlockedOnServer = async (slug: string) => {
   const gate = readGate();
   const uid = numericId(gate.userId);
   if (!gate.accessToken || !uid) return null;
-  if (gate.engagement?.[slug]?.followed) return uid;
+  const engagement = gate.engagement?.[slug];
+  if (engagement?.followed && engagement?.reposted) return uid;
   // The artist opening their own gate has nothing to follow.
   try {
     if (uid === (await artistId())) return uid;
