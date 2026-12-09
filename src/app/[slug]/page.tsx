@@ -78,6 +78,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
                       : undefined
                   }
                   featuredTitle={showFeatured ? newest.title : undefined}
+                  newestSlug={newest?.slug}
                   previewThankYou={searchParams?.previewThankYou === "1"}
                 />
               </div>

@@ -83,11 +83,11 @@ export default function TermsPage() {
       title: "Newest track after download",
       body: (
         <>
-          After a download finishes, this site may show a thank-you screen with
-          the official SoundCloud player for {artistName}&rsquo;s newest drop.
-          Playback is visible on the page and uses SoundCloud&rsquo;s embed,
-          not a background or hidden stream. You can pause or mute the
-          player at any time.
+          After a download finishes, this site shows a thank-you screen and
+          opens another tab with {artistName}&rsquo;s newest drop playing.
+          The player on the download page stays silent. Playback uses
+          SoundCloud&rsquo;s embed, not a background or hidden stream. You can
+          pause or close the other tab at any time.
         </>
       ),
     },

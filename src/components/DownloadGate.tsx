@@ -3,7 +3,6 @@
 import clsx from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DownloadSuccess from "@/components/DownloadSuccess";
-import { GATE_DOWNLOADED_EVENT } from "@/components/GatePlayer";
 
 /** One account the gate follows. Mirror of the server's FollowTarget. */
 type FollowTarget = {
@@ -207,6 +206,8 @@ type DownloadGateProps = {
   /** After download: thank-you Widget for the artist's featured / newest track. */
   featuredEmbedUrl?: string;
   featuredTitle?: string;
+  /** Newest drop, opened in another tab — audible — when the thank-you appears. */
+  newestSlug?: string;
   /** Forces the thank-you card open - for previewing layout only. */
   previewThankYou?: boolean;
 };
@@ -237,6 +238,7 @@ export default function DownloadGate({
   trackSlug,
   featuredEmbedUrl,
   featuredTitle,
+  newestSlug,
   previewThankYou = false
 }: DownloadGateProps) {
   const OUTBOUND_KEY = `${MANUAL_OUTBOUND_KEY_PREFIX}:${trackSlug}`;
@@ -587,6 +589,10 @@ export default function DownloadGate({
     setDownloaded(false);
     setDownloadBusy(true);
 
+    // Opened on the click, before any await, so the browser allows the tab.
+    // It stays blank until the thank-you appears, then it plays the newest song.
+    const playTab = newestSlug ? window.open("about:blank", "_blank") : null;
+
     try {
       const res = await fetch("/api/download", {
         method: "POST",
@@ -599,6 +605,7 @@ export default function DownloadGate({
         | null;
 
       if (!res.ok || !data?.url) {
+        playTab?.close();
         setNotice(data?.error || "Download failed. Please try again.");
         return;
       }
@@ -612,6 +619,7 @@ export default function DownloadGate({
       // for this fan, from this browser, for a few minutes.
       const file = await fetch(data.url, { cache: "no-store" });
       if (!file.ok || !file.body) {
+        playTab?.close();
         setNotice((await file.text().catch(() => "")) || "Download failed. Please try again.");
         return;
       }
@@ -646,13 +654,14 @@ export default function DownloadGate({
 
       setDownloadTitle(data.title ?? null);
       setDownloaded(true);
-      // This song keeps playing. An older song yields to the newest drop.
-      window.dispatchEvent(
-        new CustomEvent(GATE_DOWNLOADED_EVENT, {
-          detail: { featured: Boolean(featuredEmbedUrl) }
-        })
-      );
+      if (playTab && newestSlug) {
+        playTab.location.href = `/listen/${encodeURIComponent(newestSlug)}`;
+      } else {
+        playTab?.close();
+        if (newestSlug) setNotice("Allow popups so the newest song can play.");
+      }
     } catch {
+      playTab?.close();
       setNotice("Connection lost. Try again.");
     } finally {
       setDownloadBusy(false);

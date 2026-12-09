@@ -10,22 +10,12 @@ type GatePlayerProps = {
 type ScWidget = {
   bind: (event: string, fn: () => void) => void;
   play: () => void;
-  pause: () => void;
   setVolume: (n: number) => void;
 };
 
-/** Fired by the download gate once the file has landed. */
-export const GATE_DOWNLOADED_EVENT = "yvsh-gate-downloaded";
-
-export type GateDownloadedDetail = {
-  /** An older song: the thank-you player takes over with the newest drop. */
-  featured: boolean;
-};
-
 /**
- * The song this gate is for. Autoplay is on so a visit counts as a listen,
- * and a download of this same song asks it to keep going. A download of an
- * older song pauses it — the thank-you player is the one that should be heard.
+ * The song this gate is for, playing silently. The audible play of the newest
+ * drop happens in the tab that opens with the thank-you.
  */
 const withAutoplay = (embedUrl: string) => {
   const compact =
@@ -54,15 +44,13 @@ export default function GatePlayer({ embedUrl, title }: GatePlayerProps) {
 
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    const wantPlay = { current: true };
 
     const control = () => {
       const widget = widgetRef.current;
       if (!widget || cancelled) return;
       try {
-        widget.setVolume(80);
-        if (wantPlay.current) widget.play();
-        else widget.pause();
+        widget.setVolume(0);
+        widget.play();
       } catch {
         /* widget torn down */
       }
@@ -97,17 +85,9 @@ export default function GatePlayer({ embedUrl, title }: GatePlayerProps) {
     if (widgetApi()?.Widget) bind();
     else script.addEventListener("load", bind, { once: true });
 
-    const onDownloaded = (event: Event) => {
-      const featured = (event as CustomEvent<GateDownloadedDetail>).detail?.featured;
-      wantPlay.current = !featured;
-      control();
-    };
-    window.addEventListener(GATE_DOWNLOADED_EVENT, onDownloaded);
-
     return () => {
       cancelled = true;
       if (timeoutId) clearTimeout(timeoutId);
-      window.removeEventListener(GATE_DOWNLOADED_EVENT, onDownloaded);
     };
   }, [embedUrl]);
 

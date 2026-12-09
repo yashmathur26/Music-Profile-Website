@@ -25,8 +25,8 @@ type ScWidget = {
  * Post-download confirmation.
  *
  * After the file lands, this doubles as a short thank-you with the artist's
- * featured track playing in the official SoundCloud Widget - visible and
- * audible, started from the download click. Reduced motion keeps the
+ * featured track in the official SoundCloud Widget, silent on this page.
+ * The audible play opens in another tab with the thank-you. Reduced motion keeps the
  * confirmation but skips the bounce choreography.
  */
 export default function DownloadSuccess({
@@ -62,8 +62,7 @@ export default function DownloadSuccess({
         widget.bind(SC.Widget.Events.READY, () => {
           if (cancelled) return;
           try {
-            // Keep it listenable - this is the thank-you play, not a mute farm.
-            widget.setVolume(80);
+            widget.setVolume(0);
             widget.play();
           } catch {
             /* widget torn down */
@@ -229,8 +228,8 @@ export default function DownloadSuccess({
                 className="mt-0.5 text-xs leading-snug text-emerald-200/60"
               >
                 {featuredEmbedUrl
-                  ? "Check your downloads folder. Here’s what’s playing next."
-                  : "Check your downloads folder."}
+                  ? "Check your downloads folder. The newest song is playing in the other tab."
+                  : "Check your downloads folder. It’s playing in the other tab."}
               </motion.p>
             </div>
           </div>
