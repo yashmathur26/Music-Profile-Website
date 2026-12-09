@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import ThanksPlayer from "@/components/ThanksPlayer";
 
 /** Shared with DownloadGate: the thank-you tab reports here when the file is saved. */
 export const DOWNLOAD_CHANNEL = "gate-download";
@@ -13,6 +14,8 @@ type ThankYouProps = {
   title: string;
   artistName: string;
   artwork: string;
+  /** The latest gated song, played quietly under the thank-you. */
+  newestSong?: { title: string; embedUrl: string };
 };
 
 type Phase =
@@ -35,7 +38,7 @@ const announce = (message: DownloadMessage) => {
  * A clean thank-you that also does the download: enrols the fan, fetches the
  * file with progress, saves it, and tells the gate tab it's done.
  */
-export default function ThankYou({ slug, title, artistName, artwork }: ThankYouProps) {
+export default function ThankYou({ slug, title, artistName, artwork, newestSong }: ThankYouProps) {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>({ kind: "done" });
   const started = useRef(false);
@@ -190,6 +193,12 @@ export default function ThankYou({ slug, title, artistName, artwork }: ThankYouP
         >
           Download again
         </button>
+      )}
+
+      {newestSong && (
+        <div className="mt-10">
+          <ThanksPlayer embedUrl={newestSong.embedUrl} title={newestSong.title} />
+        </div>
       )}
     </motion.div>
   );

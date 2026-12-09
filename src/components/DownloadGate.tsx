@@ -203,9 +203,6 @@ const linkClass = "text-white/85 underline decoration-white/30 underline-offset-
 
 type DownloadGateProps = {
   trackSlug: string;
-  /** The newest song's SoundCloud page. This tab turns into it once the
-   * thank-you tab has saved the file. */
-  newestUrl?: string;
 };
 
 /**
@@ -231,8 +228,7 @@ const reportGateEvent = (
 };
 
 export default function DownloadGate({
-  trackSlug,
-  newestUrl
+  trackSlug
 }: DownloadGateProps) {
   const OUTBOUND_KEY = `${MANUAL_OUTBOUND_KEY_PREFIX}:${trackSlug}`;
 
@@ -557,39 +553,26 @@ export default function DownloadGate({
       return;
     }
 
-    // Once the file is saved, this tab (now behind the thank-you) becomes the
-    // newest song on SoundCloud. SoundCloud never autoplays, so it stays silent
-    // until the fan presses play.
+    // This tab stays as it is. The button waits until the thank-you tab says
+    // the file is saved (or is closed), then comes back.
     setDownloadBusy(true);
-    const songUrl = newestUrl || artistUrl;
     let closedTimer: ReturnType<typeof setInterval> | null = null;
     let channel: BroadcastChannel | null = null;
     const finish = () => {
       channel?.close();
       if (closedTimer) clearInterval(closedTimer);
+      setDownloadBusy(false);
     };
 
-    if (typeof BroadcastChannel === "undefined") {
-      setTimeout(() => {
-        window.location.href = songUrl;
-      }, 1500);
-      return;
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel(DOWNLOAD_CHANNEL);
+      channel.onmessage = (event: MessageEvent<DownloadMessage>) => {
+        if (event.data?.slug === trackSlug) finish();
+      };
     }
-    channel = new BroadcastChannel(DOWNLOAD_CHANNEL);
-    channel.onmessage = (event: MessageEvent<DownloadMessage>) => {
-      if (event.data?.slug !== trackSlug) return;
-      finish();
-      if (event.data.ok) {
-        window.location.href = songUrl;
-      } else {
-        setDownloadBusy(false);
-      }
-    };
     // Closed before it finished: give the button back.
     closedTimer = setInterval(() => {
-      if (!thanksTab.closed) return;
-      finish();
-      setDownloadBusy(false);
+      if (thanksTab.closed) finish();
     }, 1000);
   };
 

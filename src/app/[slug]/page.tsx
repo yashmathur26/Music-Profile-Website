@@ -1,7 +1,7 @@
 import DownloadGate from "@/components/DownloadGate";
 import GatePlayer from "@/components/GatePlayer";
-import { coverForTrack, getTrackPermalink } from "@/lib/tracks";
-import { findTrack, getAllTracks } from "@/lib/trackStore";
+import { coverForTrack } from "@/lib/tracks";
+import { findTrack } from "@/lib/trackStore";
 
 type PageProps = {
   params: { slug: string };
@@ -11,23 +11,12 @@ type PageProps = {
 export const dynamic = "force-dynamic";
 
 export default async function TrackPage({ params }: PageProps) {
-  const [track, tracks] = await Promise.all([
-    findTrack(params.slug),
-    getAllTracks()
-  ]);
+  const track = await findTrack(params.slug);
   if (!track) {
     return <main className="p-8 text-sm text-muted">Track not found.</main>;
   }
   const artistName = process.env.NEXT_PUBLIC_ARTIST_NAME?.trim() || "YVSH";
   const artwork = await coverForTrack(track);
-
-  // getAllTracks puts the newest admin drop first. After the download this
-  // tab turns into that song's SoundCloud page, behind the thank-you tab.
-  // Only a public soundcloud.com page will do - an API link isn't one.
-  const newestPermalink = tracks[0] ? getTrackPermalink(tracks[0]) : "";
-  const newestUrl = /^https:\/\/(on\.|m\.)?soundcloud\.com\//.test(newestPermalink)
-    ? newestPermalink
-    : undefined;
 
   return (
     <main className="relative z-10 min-h-screen overflow-hidden bg-[#0c0614]">
@@ -73,7 +62,6 @@ export default async function TrackPage({ params }: PageProps) {
               <div className="mt-8">
                 <DownloadGate
                   trackSlug={track.slug}
-                  newestUrl={newestUrl}
                 />
               </div>
             </div>
