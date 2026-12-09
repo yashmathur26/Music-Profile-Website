@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PAUSE_GATE_PLAYER } from "@/components/GatePlayer";
 import { DOWNLOAD_CHANNEL, type DownloadMessage } from "@/components/ThankYou";
 
 /** One account the gate follows. Mirror of the server's FollowTarget. */
@@ -547,6 +548,8 @@ export default function DownloadGate({
     // The thank-you tab does the download itself and is the one the fan sees.
     const thanksUrl = `/thanks/${encodeURIComponent(trackSlug)}?dl=1`;
     const thanksTab = window.open(thanksUrl, "_blank");
+    // The newest song plays on the thank-you page; don't play two at once.
+    window.dispatchEvent(new Event(PAUSE_GATE_PLAYER));
     if (!thanksTab) {
       // Popups blocked: no room for a second tab, so thank them right here.
       window.location.href = thanksUrl;

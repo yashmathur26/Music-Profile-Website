@@ -1,8 +1,13 @@
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import type { Metadata } from "next";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import StarfieldCanvas from "@/components/StarfieldCanvas";
 import LegalFooter from "@/components/LegalFooter";
+
+// Archivo's width axis gives the artist name its wide, stamped look.
+const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "yvsh music",
@@ -41,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
         <ThemeProvider>
           <div className="min-h-screen bg-surface relative">

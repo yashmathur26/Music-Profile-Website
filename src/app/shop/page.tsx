@@ -1,23 +1,15 @@
-import Sidebar from "@/components/Sidebar";
-import { tracks, DEFAULT_TRACK_SLUG } from "@/lib/tracks";
+import SiteNav from "@/components/SiteNav";
 
 export default function ShopPage() {
   return (
-    <main className="relative z-10 min-h-screen bg-[#1a0a2e]/80">
-      <div className="relative flex min-h-screen overflow-x-hidden">
-        <Sidebar currentSlug={DEFAULT_TRACK_SLUG} tracks={tracks.map(({ slug, title }) => ({ slug, title }))} />
-
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl px-6 py-12">
-            <div className="mt-24 text-center">
-              <p className="text-lg font-extrabold tracking-[0.35em] text-white/90">
-                COMING SOON
-              </p>
-            </div>
-          </div>
-        </div>
+    <main className="relative z-10 min-h-screen">
+      <SiteNav />
+      <div className="mx-auto max-w-4xl px-5 pb-28 pt-12 md:px-10 md:pt-20">
+        <h1 className="font-wide text-4xl font-semibold uppercase leading-[0.95] tracking-[-0.03em] text-white md:text-6xl">
+          Shop
+        </h1>
+        <p className="mt-4 max-w-md text-[15px] text-muted">Merch is on the way. Nothing to buy yet.</p>
       </div>
     </main>
   );
 }
-

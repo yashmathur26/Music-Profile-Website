@@ -7,6 +7,7 @@ import clsx from "clsx";
 import StatsTab from "@/components/admin/StatsTab";
 import FansTab from "@/components/admin/FansTab";
 import SongPanel from "@/components/admin/SongPanel";
+import { SOCIALS, socialLinkClass } from "@/components/SocialIcons";
 import {
   DEFAULT_SITE_CONFIG,
   SiteConfig,
@@ -78,6 +79,11 @@ type TabKey = "overview" | "stats" | "fans" | "gates" | "home";
 
 const card =
   "rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur";
+
+const primaryButtonClass =
+  "bg-white px-4 py-2 text-[13px] font-medium text-black transition-colors hover:bg-accent disabled:opacity-50";
+const quietButtonClass =
+  "border border-line px-4 py-2 text-[13px] text-white/70 transition-colors hover:border-white/30 hover:text-white";
 
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:border-purple-400/60 focus:outline-none";
@@ -212,7 +218,7 @@ function InlineText({
         onBlur={commit}
         className={clsx(
           className,
-          "block w-full resize-none overflow-hidden rounded-lg border border-purple-400/60 bg-black/40 px-2 py-1 text-center outline-none"
+          "block w-full resize-none overflow-hidden border border-accent/60 bg-black/40 px-2 py-0.5 outline-none"
         )}
       />
     );
@@ -230,7 +236,7 @@ function InlineText({
       onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
       className={clsx(
         className,
-        "cursor-text rounded-lg px-2 py-0.5 transition hover:bg-white/[0.07] hover:ring-1 hover:ring-purple-400/50"
+        "cursor-text px-2 py-0.5 transition-colors hover:bg-white/[0.06] hover:outline hover:outline-1 hover:outline-white/20"
       )}
     >
       {value}
@@ -1531,168 +1537,161 @@ function HomeEditor({ token }: { token: string }) {
 
   return (
     <div className="space-y-4 pb-24">
-      <p className="text-xs text-white/45">
-        This is a live mockup of your home page. Click any text to rewrite it,
-        click a social button to change its link, and swap the Now Playing
-        track - nothing goes live until you hit Save.
+      <p className="text-sm text-muted">
+        Your home page as fans see it. Click the name or bio to rewrite them,
+        or a link to change where it points. Nothing goes live until you save.
       </p>
 
-      {/* The mockup */}
-      <div className="overflow-hidden rounded-3xl border border-purple-500/20 bg-[#1a0a2e]">
-        <div className="mx-auto max-w-xl px-6 py-10">
-          <div className="flex flex-col items-center text-center">
-            <div className="relative mb-4">
-              <div className="absolute -inset-3 rounded-full bg-gradient-to-br from-purple-500/40 via-pink-500/30 to-blue-500/40 blur-lg" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/avatar.png"
-                alt="Avatar"
-                className="relative h-20 w-20 rounded-full border-2 border-purple-400/50 object-cover"
-              />
-            </div>
+      {/* The mockup - the same pieces and type as the live home page. */}
+      <div className="overflow-hidden border border-line bg-surface">
+        <div className="flex h-10 items-center justify-between border-b border-line px-5">
+          <span className="font-wide text-[13px] font-semibold uppercase tracking-tight text-white">
+            {config.artistName}
+          </span>
+          <span className="flex gap-4 text-[11px] text-muted">
+            <span className="text-white underline decoration-accent underline-offset-4">Home</span>
+            <span>Downloads</span>
+            <span>Shop</span>
+          </span>
+        </div>
 
-            <InlineText
-              value={config.artistName}
-              onSave={(v) => setConfig((c) => ({ ...c, artistName: v }))}
-              className="text-xl font-bold tracking-wide text-white md:text-2xl"
+        <div className="px-5 py-10 md:px-8">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:gap-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/avatar.png"
+              alt="Avatar"
+              className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-white/15"
             />
-
-            <div className="mt-2 w-full max-w-md">
+            <div className="min-w-0 flex-1">
               <InlineText
-                multiline
-                value={config.bio}
-                onSave={(v) => setConfig((c) => ({ ...c, bio: v }))}
-                className="block text-xs leading-relaxed text-white/60 md:text-sm"
+                value={config.artistName}
+                onSave={(v) => setConfig((c) => ({ ...c, artistName: v }))}
+                className="-ml-2 inline-block font-wide text-4xl font-semibold uppercase leading-[0.95] tracking-[-0.03em] text-white md:text-5xl"
               />
-            </div>
-
-            {/* Social buttons - click to edit their links */}
-            <div className="mt-5 flex items-center gap-3">
-              {(Object.keys(SOCIAL_META) as SocialKey[]).map((key) => {
-                const meta = SOCIAL_META[key];
-                const Icon = meta.icon;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    title={`Change ${meta.label} link`}
-                    onClick={() => openLinkEditor(key)}
-                    className={clsx(
-                      "relative flex h-12 w-12 items-center justify-center rounded-2xl border transition hover:scale-110",
-                      meta.button,
-                      editingLink === key && "ring-2 ring-purple-300"
-                    )}
-                  >
-                    <Icon className="h-6 w-6" />
-                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-purple-500 text-white shadow">
-                      <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                      </svg>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Link editor panel */}
-            {editingLink && editingLink !== "nowplaying" && (
-              <div className="mt-4 w-full max-w-md rounded-xl border border-purple-400/40 bg-black/40 p-3 text-left">
-                <p className="mb-2 text-xs font-medium uppercase tracking-widest text-white/50">
-                  {SOCIAL_META[editingLink].label} link
-                </p>
-                <input
-                  type="url"
-                  autoFocus
-                  value={linkDraft}
-                  onChange={(e) => setLinkDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") applyLink();
-                    if (e.key === "Escape") setEditingLink(null);
-                  }}
-                  className={inputClass}
+              <div className="mt-3 max-w-md">
+                <InlineText
+                  multiline
+                  value={config.bio}
+                  onSave={(v) => setConfig((c) => ({ ...c, bio: v }))}
+                  className="-ml-2 block text-sm leading-relaxed text-muted"
                 />
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={applyLink}
-                    className="rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-purple-500"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingLink(null)}
-                    className="rounded-lg bg-white/10 px-4 py-2 text-xs font-medium text-white/70 transition hover:bg-white/15"
-                  >
-                    Cancel
-                  </button>
-                </div>
               </div>
-            )}
+            </div>
           </div>
+
+          {/* Social links - click to change where they point */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {SOCIALS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                title={`Change ${label} link`}
+                onClick={() => openLinkEditor(key)}
+                className={clsx(socialLinkClass, editingLink === key && "border-accent text-white")}
+              >
+                <Icon className="h-4 w-4 text-white/60" />
+                {label}
+                <span className="font-mono text-[10px] text-accent">edit</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Link editor panel */}
+          {editingLink && editingLink !== "nowplaying" && (
+            <div className="mt-3 max-w-md border border-line bg-black/30 p-3">
+              <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                {SOCIAL_META[editingLink].label} link
+              </p>
+              <input
+                type="url"
+                autoFocus
+                value={linkDraft}
+                onChange={(e) => setLinkDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") applyLink();
+                  if (e.key === "Escape") setEditingLink(null);
+                }}
+                className={inputClass}
+              />
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={applyLink} className={primaryButtonClass}>
+                  Apply
+                </button>
+                <button type="button" onClick={() => setEditingLink(null)} className={quietButtonClass}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Now Playing */}
-          <div className="mt-8">
-            <h2 className="mb-3 text-center text-lg font-bold uppercase tracking-[0.2em] text-purple-300">
-              Now Playing
+          <section className="mt-10 grid gap-3 border-t border-line pt-4 md:grid-cols-[8rem_1fr] md:gap-6">
+            <h2 className="flex items-baseline gap-3 font-mono text-[11px] text-muted">
+              <span className="text-white/30">01</span>
+              <span className="uppercase tracking-[0.08em]">Now playing</span>
             </h2>
-            <div className="overflow-hidden rounded-xl border border-purple-500/20 bg-purple-900/10">
-              <iframe
-                key={config.nowPlayingUrl}
-                title="Now Playing preview"
-                src={nowPlayingEmbedUrl(config.nowPlayingUrl).replace(
-                  "auto_play=true",
-                  "auto_play=false"
-                )}
-                allow="encrypted-media"
-                className="h-[166px] w-full border-0"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => openLinkEditor("nowplaying")}
-              className="mt-2 w-full truncate rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-left text-xs text-white/60 transition hover:border-purple-400/50 hover:text-white/90"
-              title="Change the Now Playing track"
-            >
-              🎵 {config.nowPlayingUrl}
-              <span className="ml-2 text-purple-300">edit</span>
-            </button>
-            {editingLink === "nowplaying" && (
-              <div className="mt-2 rounded-xl border border-purple-400/40 bg-black/40 p-3">
-                <p className="mb-2 text-xs font-medium uppercase tracking-widest text-white/50">
-                  SoundCloud link of the featured track
-                </p>
-                <input
-                  type="url"
-                  autoFocus
-                  value={linkDraft}
-                  onChange={(e) => setLinkDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") applyLink();
-                    if (e.key === "Escape") setEditingLink(null);
-                  }}
-                  placeholder="https://soundcloud.com/artist/track"
-                  className={inputClass}
+            <div className="min-w-0">
+              <div className="overflow-hidden rounded-[3px] bg-white">
+                <iframe
+                  key={config.nowPlayingUrl}
+                  title="Now Playing preview"
+                  src={nowPlayingEmbedUrl(config.nowPlayingUrl).replace(
+                    "auto_play=true",
+                    "auto_play=false"
+                  )}
+                  allow="encrypted-media"
+                  className="block h-[166px] w-full border-0"
                 />
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={applyLink}
-                    className="rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-purple-500"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingLink(null)}
-                    className="rounded-lg bg-white/10 px-4 py-2 text-xs font-medium text-white/70 transition hover:bg-white/15"
-                  >
-                    Cancel
-                  </button>
-                </div>
               </div>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => openLinkEditor("nowplaying")}
+                className="mt-2 flex w-full items-center gap-3 border border-line px-3 py-2 text-left transition-colors hover:border-white/30"
+                title="Change the Now Playing track"
+              >
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted">
+                  {config.nowPlayingUrl}
+                </span>
+                <span className="font-mono text-[10px] text-accent">edit</span>
+              </button>
+              {editingLink === "nowplaying" && (
+                <div className="mt-2 border border-line bg-black/30 p-3">
+                  <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                    SoundCloud link of the featured track
+                  </p>
+                  <input
+                    type="url"
+                    autoFocus
+                    value={linkDraft}
+                    onChange={(e) => setLinkDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") applyLink();
+                      if (e.key === "Escape") setEditingLink(null);
+                    }}
+                    placeholder="https://soundcloud.com/artist/track"
+                    className={inputClass}
+                  />
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" onClick={applyLink} className={primaryButtonClass}>
+                      Apply
+                    </button>
+                    <button type="button" onClick={() => setEditingLink(null)} className={quietButtonClass}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="mt-8 grid gap-3 border-t border-line pt-4 md:grid-cols-[8rem_1fr] md:gap-6">
+            <h2 className="flex items-baseline gap-3 font-mono text-[11px] text-muted">
+              <span className="text-white/30">02</span>
+              <span className="uppercase tracking-[0.08em]">Free downloads</span>
+            </h2>
+            <p className="text-sm text-muted">Your gates, newest first. Manage them in the Gates tab.</p>
+          </section>
         </div>
       </div>
 
@@ -1707,7 +1706,7 @@ function HomeEditor({ token }: { token: string }) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[min(92%,42rem)] items-center justify-between rounded-2xl border border-white/10 bg-[#150820]/95 px-5 py-3 shadow-2xl backdrop-blur"
+          className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[min(92%,42rem)] items-center justify-between border border-line bg-surface px-4 py-2.5"
         >
           <p className="text-sm text-white/70">
             {flash && !dirty ? "Saved - it’s live." : "Unsaved changes"}
@@ -1718,7 +1717,7 @@ function HomeEditor({ token }: { token: string }) {
                 type="button"
                 onClick={() => setConfig(saved)}
                 disabled={saving}
-                className="rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white/70 transition hover:bg-white/15"
+                className={quietButtonClass}
               >
                 Discard
               </button>
@@ -1726,7 +1725,7 @@ function HomeEditor({ token }: { token: string }) {
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className={primaryButtonClass}
               >
                 {saving ? "Saving…" : "Save"}
               </button>
@@ -1919,12 +1918,7 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0a0612]">
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,80,200,0.28),transparent_50%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_50%,rgba(88,28,135,0.18),transparent)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_20%_80%,rgba(139,92,246,0.12),transparent)]" />
-      </div>
+    <main className="relative min-h-screen overflow-hidden bg-surface">
 
       {/* Stats needs room for its tables; everything else reads best narrow. */}
       <div
@@ -1933,23 +1927,18 @@ export default function AdminPage() {
           tab === "stats" ? "max-w-6xl" : tab === "fans" ? "max-w-3xl" : "max-w-2xl"
         )}
       >
-        <motion.header
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="mb-8 text-center"
-        >
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-white/40">
-            Admin
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white/90 md:text-3xl">
-            Artist Dashboard
-          </h1>
+        <header className="mb-8 flex items-end justify-between gap-4 border-b border-line pb-4">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Admin</p>
+            <h1 className="mt-1 font-wide text-2xl font-semibold uppercase tracking-[-0.02em] text-white md:text-3xl">
+              Dashboard
+            </h1>
+          </div>
           <button
             type="button"
             onClick={lock}
             title="Lock the dashboard"
-            className="mx-auto mt-3 flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-white/50 transition hover:bg-white/10 hover:text-white/80"
+            className="flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-white/60 transition-colors hover:border-white/30 hover:text-white"
           >
             <svg
               className="h-3.5 w-3.5"
@@ -1966,30 +1955,29 @@ export default function AdminPage() {
             </svg>
             Lock
           </button>
-        </motion.header>
+        </header>
 
-        {/* Tab bar */}
-        {/* mx-auto + w-max rather than justify-center: a centred row wider
-            than a phone screen clips its first tab where scrolling can't reach. */}
-        <div className="mb-8 overflow-x-auto">
-          <div className="mx-auto flex w-max gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1 backdrop-blur">
+        {/* Tabs: a plain row, underlined when active. Scrolls sideways on phones. */}
+        <nav className="-mt-4 mb-10 overflow-x-auto">
+          <div className="flex w-max gap-6">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
+                aria-current={tab === t.key ? "page" : undefined}
                 className={clsx(
-                  "rounded-xl px-4 py-2 text-sm font-medium transition",
+                  "border-b-[1.5px] py-3 text-sm transition-colors",
                   tab === t.key
-                    ? "bg-purple-600 text-white shadow-lg shadow-purple-500/25"
-                    : "text-white/50 hover:text-white/80"
+                    ? "border-accent text-white"
+                    : "border-transparent text-muted hover:text-white"
                 )}
               >
                 {t.label}
               </button>
             ))}
           </div>
-        </div>
+        </nav>
 
         {tab === "overview" && (
           <Overview

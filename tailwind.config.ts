@@ -5,10 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        surface: "#1a0a2e",
+        // A darker, flatter take on the original purple night.
+        surface: "#120b1e",
         panel: "#150820",
-        accent: "#8b5cf6",
-        muted: "#9b8ab8"
+        accent: "#b49cff",
+        muted: "#8f85a3",
+        line: "rgba(255,255,255,0.09)"
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"]
       }
     }
   },

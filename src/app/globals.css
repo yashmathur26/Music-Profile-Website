@@ -8,8 +8,16 @@
 
 body {
   @apply bg-surface text-white antialiased;
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  @apply font-sans;
+}
+
+html {
+  background: #120b1e;
+}
+
+/* The artist name: Archivo stretched wide. */
+.font-wide {
+  font-stretch: 125%;
 }
 
 * {

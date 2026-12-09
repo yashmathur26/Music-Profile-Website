@@ -18,9 +18,11 @@ type ThankYouProps = {
   newestSong?: { title: string; embedUrl: string };
 };
 
+/** The download never finishes faster than this, so the newest song gets heard. */
+const MIN_DOWNLOAD_MS = 10_000;
+
 type Phase =
-  | { kind: "preparing" }
-  | { kind: "downloading"; progress: number } // -1 when the size isn't known
+  | { kind: "downloading"; progress: number } // 0–100
   | { kind: "done" }
   | { kind: "error"; message: string };
 
@@ -44,7 +46,20 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
   const started = useRef(false);
 
   const download = useCallback(async () => {
-    setPhase({ kind: "preparing" });
+    // The bar follows whichever is slower: the file, or the 10-second floor.
+    const startedAt = Date.now();
+    let fileFraction = 0;
+    let sizeKnown = false;
+    let fileDone = false;
+    const shown = () => {
+      const time = Math.min(1, (Date.now() - startedAt) / MIN_DOWNLOAD_MS);
+      // Unknown size: follow the clock, but hold short of the end until it lands.
+      const file = fileDone ? 1 : sizeKnown ? fileFraction : Math.min(0.9, time);
+      return Math.floor(Math.min(time, file) * 100);
+    };
+    setPhase({ kind: "downloading", progress: 0 });
+    const ticker = setInterval(() => setPhase({ kind: "downloading", progress: shown() }), 100);
+
     try {
       // Downloading enrols the fan in likes + reposts of future releases
       // (disclosed in the Terms). Never block the download on it.
@@ -72,7 +87,7 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
         throw new Error((await file.text().catch(() => "")) || "Download failed. Please try again.");
       }
       const total = Number(file.headers.get("content-length")) || 0;
-      setPhase({ kind: "downloading", progress: total ? 0 : -1 });
+      sizeKnown = total > 0;
       const reader = file.body.getReader();
       const chunks: Uint8Array[] = [];
       let received = 0;
@@ -81,10 +96,14 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
         if (done) break;
         chunks.push(value);
         received += value.length;
-        if (total) {
-          setPhase({ kind: "downloading", progress: Math.min(99, Math.floor((received / total) * 100)) });
-        }
+        if (total) fileFraction = Math.min(1, received / total);
       }
+      fileDone = true;
+
+      const left = MIN_DOWNLOAD_MS - (Date.now() - startedAt);
+      if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+      clearInterval(ticker);
+      setPhase({ kind: "downloading", progress: 100 });
 
       const disposition = file.headers.get("content-disposition") || "";
       const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
@@ -104,6 +123,7 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
       setPhase({ kind: "done" });
       announce({ slug, ok: true });
     } catch (error) {
+      clearInterval(ticker);
       const message =
         error instanceof Error && error.message ? error.message : "Connection lost. Try again.";
       setPhase({ kind: "error", message });
@@ -123,7 +143,7 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
     void download();
   }, [download]);
 
-  const busy = phase.kind === "preparing" || phase.kind === "downloading";
+  const busy = phase.kind === "downloading";
   const progress = phase.kind === "downloading" ? phase.progress : null;
 
   return (
@@ -150,22 +170,12 @@ export default function ThankYou({ slug, title, artistName, artwork, newestSong 
         {busy && (
           <div className="mx-auto max-w-[240px]">
             <div className="h-1 overflow-hidden rounded-full bg-white/10">
-              {progress !== null && progress >= 0 ? (
-                <div
-                  className="h-full rounded-full bg-white transition-[width] duration-200 ease-out"
-                  style={{ width: `${progress}%` }}
-                />
-              ) : (
-                <div className="h-full w-1/3 animate-pulse rounded-full bg-white/70" />
-              )}
+              <div
+                className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
+                style={{ width: `${progress ?? 0}%` }}
+              />
             </div>
-            <p className="mt-3 text-xs text-white/45">
-              {progress === null
-                ? "Getting your file…"
-                : progress >= 0
-                  ? `Downloading… ${progress}%`
-                  : "Downloading…"}
-            </p>
+            <p className="mt-3 text-xs tabular-nums text-white/45">Downloading… {progress ?? 0}%</p>
           </div>
         )}
 

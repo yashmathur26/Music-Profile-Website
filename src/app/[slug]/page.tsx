@@ -20,8 +20,9 @@ export default async function TrackPage({ params }: PageProps) {
 
   return (
     <main className="relative z-10 min-h-screen overflow-hidden bg-[#0c0614]">
-      {/* The artwork, blown up and blurred, sets the colour of the page. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
+      {/* The artwork, blown up and blurred, sets the colour of the page.
+          Fixed, so pulling past the top or bottom never uncovers the stars. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-[#0c0614]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={artwork}
