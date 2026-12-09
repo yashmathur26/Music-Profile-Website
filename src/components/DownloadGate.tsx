@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DownloadSuccess from "@/components/DownloadSuccess";
+import { GATE_DOWNLOADED_EVENT } from "@/components/GatePlayer";
 
 /** One account the gate follows. Mirror of the server's FollowTarget. */
 type FollowTarget = {
@@ -645,6 +646,12 @@ export default function DownloadGate({
 
       setDownloadTitle(data.title ?? null);
       setDownloaded(true);
+      // This song keeps playing. An older song yields to the newest drop.
+      window.dispatchEvent(
+        new CustomEvent(GATE_DOWNLOADED_EVENT, {
+          detail: { featured: Boolean(featuredEmbedUrl) }
+        })
+      );
     } catch {
       setNotice("Connection lost. Try again.");
     } finally {

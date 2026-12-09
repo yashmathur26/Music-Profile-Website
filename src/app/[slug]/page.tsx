@@ -1,4 +1,5 @@
 import DownloadGate from "@/components/DownloadGate";
+import GatePlayer from "@/components/GatePlayer";
 import { nowPlayingEmbedUrl } from "@/lib/siteContent";
 import { getTrackPermalink } from "@/lib/tracks";
 import { findTrack, getAllTracks } from "@/lib/trackStore";
@@ -10,14 +11,6 @@ type PageProps = {
 
 // Tracks added from the admin page must show up without a redeploy.
 export const dynamic = "force-dynamic";
-
-/**
- * SoundCloud's slim "classic" player rather than the full-bleed visual one:
- * the artwork already has its own card, so the player only needs to play.
- */
-const compactPlayer = (embedUrl: string) =>
-  embedUrl.replace("visual=true", "visual=false") +
-  (embedUrl.includes("show_artwork=") ? "" : "&show_artwork=false");
 
 export default async function TrackPage({ params, searchParams }: PageProps) {
   const [track, tracks] = await Promise.all([
@@ -59,14 +52,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
                 className="aspect-square w-full rounded-3xl object-cover shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
               />
               {track.soundcloudEmbedUrl && (
-                <div className="mt-4 overflow-hidden rounded-2xl bg-white ring-1 ring-white/10">
-                  <iframe
-                    title={`${track.title} on SoundCloud`}
-                    src={compactPlayer(track.soundcloudEmbedUrl)}
-                    allow="autoplay; encrypted-media"
-                    className="block h-[120px] w-full border-0"
-                  />
-                </div>
+                <GatePlayer embedUrl={track.soundcloudEmbedUrl} title={track.title} />
               )}
             </div>
 
