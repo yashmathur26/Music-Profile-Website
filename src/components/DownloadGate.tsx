@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import DownloadSuccess from "@/components/DownloadSuccess";
+import { DOWNLOAD_CHANNEL, type DownloadMessage } from "@/components/ThankYou";
 
 /** One account the gate follows. Mirror of the server's FollowTarget. */
 type FollowTarget = {
@@ -203,13 +203,9 @@ const linkClass = "text-white/85 underline decoration-white/30 underline-offset-
 
 type DownloadGateProps = {
   trackSlug: string;
-  /** After download: thank-you Widget for the artist's featured / newest track. */
-  featuredEmbedUrl?: string;
-  featuredTitle?: string;
-  /** Newest drop, opened in another tab — audible — when the thank-you appears. */
-  newestSlug?: string;
-  /** Forces the thank-you card open - for previewing layout only. */
-  previewThankYou?: boolean;
+  /** The newest song's SoundCloud page. This tab turns into it once the
+   * thank-you tab has saved the file. */
+  newestUrl?: string;
 };
 
 /**
@@ -236,10 +232,7 @@ const reportGateEvent = (
 
 export default function DownloadGate({
   trackSlug,
-  featuredEmbedUrl,
-  featuredTitle,
-  newestSlug,
-  previewThankYou = false
+  newestUrl
 }: DownloadGateProps) {
   const OUTBOUND_KEY = `${MANUAL_OUTBOUND_KEY_PREFIX}:${trackSlug}`;
 
@@ -251,13 +244,6 @@ export default function DownloadGate({
   const postEngageRan = useRef(false);
   const [connecting, setConnecting] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
-  /** null while idle or preparing; 0–100 while the file arrives, or -1 when
-   * the size isn't known and only a spinner can be honest. */
-  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
-  const [downloaded, setDownloaded] = useState(previewThankYou);
-  const [downloadTitle, setDownloadTitle] = useState<string | null>(
-    previewThankYou ? "Preview track" : null
-  );
   const [notice, setNotice] = useState<string | null>(null);
   // Optional comment, made before the popup opens. Repost is not a choice:
   // every download gate reposts the track.
@@ -347,37 +333,12 @@ export default function DownloadGate({
     setAttempted(false);
     postEngageRan.current = false;
     setNotice(null);
-    // Keep the thank-you card when ?previewThankYou=1 is forcing it open.
-    setDownloaded(previewThankYou);
-    setDownloadTitle(previewThankYou ? "Preview track" : null);
+    setDownloadBusy(false);
     outboundStartedAt.current = null;
     sessionStorage.removeItem(OUTBOUND_KEY);
     void fetchStatus();
     return stopPolling;
-  }, [OUTBOUND_KEY, fetchStatus, previewThankYou, stopPolling, trackSlug]);
-
-  /**
-   * Enrols the fan in likes + reposts of future releases.
-   *
-   * Awaited before the download fires, because a cross-origin download
-   * navigates the page away and would cancel anything still in flight. Its
-   * failures are swallowed: enrolment must never be what stops someone
-   * getting the song they came for.
-   */
-  const enrol = useCallback(async () => {
-    try {
-      // Downloading enrols the fan in likes + reposts of future releases.
-      // The Terms disclose it and carry the off switch (/unsubscribe), so
-      // nothing about it is shown here.
-      await fetch("/api/soundcloud/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ track: trackSlug })
-      });
-    } catch {
-      /* never block the download on this */
-    }
-  }, [trackSlug]);
+  }, [OUTBOUND_KEY, fetchStatus, stopPolling, trackSlug]);
 
   const applyStatus = useCallback((next: GateStatus) => {
     setAttempted(true);
@@ -583,96 +544,57 @@ export default function DownloadGate({
     }
   };
 
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!downloadReady || downloadBusy || !termsAccepted) return;
     setNotice(null);
-    setDownloaded(false);
-    setDownloadBusy(true);
 
-    // Opened on the click, before any await, so the browser allows the tab.
-    // It stays blank until the thank-you appears, then it plays the newest song.
-    const playTab = newestSlug ? window.open("about:blank", "_blank") : null;
-
-    try {
-      const res = await fetch("/api/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ track: trackSlug }),
-        cache: "no-store"
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { url?: string; title?: string; error?: string }
-        | null;
-
-      if (!res.ok || !data?.url) {
-        playTab?.close();
-        setNotice(data?.error || "Download failed. Please try again.");
-        return;
-      }
-
-      // Before the transfer starts: a cross-origin download replaces the
-      // page, and anything still pending here would be cancelled with it.
-      await enrol();
-
-      // Fetched here rather than navigated to, so the button can show the
-      // file arriving and only say "done" once it has. The ticket only works
-      // for this fan, from this browser, for a few minutes.
-      const file = await fetch(data.url, { cache: "no-store" });
-      if (!file.ok || !file.body) {
-        playTab?.close();
-        setNotice((await file.text().catch(() => "")) || "Download failed. Please try again.");
-        return;
-      }
-      const total = Number(file.headers.get("content-length")) || 0;
-      setDownloadProgress(total ? 0 : -1);
-      const reader = file.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let received = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.length;
-        if (total) setDownloadProgress(Math.min(99, Math.floor((received / total) * 100)));
-      }
-      setDownloadProgress(100);
-
-      const disposition = file.headers.get("content-disposition") || "";
-      const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-      const plain = disposition.match(/filename="([^"]+)"/i)?.[1];
-      const name = (encoded && decodeURIComponent(encoded)) || plain || `${data.title || "download"}.wav`;
-      const href = URL.createObjectURL(
-        new Blob(chunks as BlobPart[], { type: file.headers.get("content-type") || "application/octet-stream" })
-      );
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 60_000);
-
-      setDownloadTitle(data.title ?? null);
-      setDownloaded(true);
-      if (playTab && newestSlug) {
-        playTab.location.href = `/listen/${encodeURIComponent(newestSlug)}`;
-      } else {
-        playTab?.close();
-        if (newestSlug) setNotice("Allow popups so the newest song can play.");
-      }
-    } catch {
-      playTab?.close();
-      setNotice("Connection lost. Try again.");
-    } finally {
-      setDownloadBusy(false);
-      setDownloadProgress(null);
+    // The thank-you tab does the download itself and is the one the fan sees.
+    const thanksUrl = `/thanks/${encodeURIComponent(trackSlug)}?dl=1`;
+    const thanksTab = window.open(thanksUrl, "_blank");
+    if (!thanksTab) {
+      // Popups blocked: no room for a second tab, so thank them right here.
+      window.location.href = thanksUrl;
+      return;
     }
+
+    // Once the file is saved, this tab (now behind the thank-you) becomes the
+    // newest song on SoundCloud. SoundCloud never autoplays, so it stays silent
+    // until the fan presses play.
+    setDownloadBusy(true);
+    const songUrl = newestUrl || artistUrl;
+    let closedTimer: ReturnType<typeof setInterval> | null = null;
+    let channel: BroadcastChannel | null = null;
+    const finish = () => {
+      channel?.close();
+      if (closedTimer) clearInterval(closedTimer);
+    };
+
+    if (typeof BroadcastChannel === "undefined") {
+      setTimeout(() => {
+        window.location.href = songUrl;
+      }, 1500);
+      return;
+    }
+    channel = new BroadcastChannel(DOWNLOAD_CHANNEL);
+    channel.onmessage = (event: MessageEvent<DownloadMessage>) => {
+      if (event.data?.slug !== trackSlug) return;
+      finish();
+      if (event.data.ok) {
+        window.location.href = songUrl;
+      } else {
+        setDownloadBusy(false);
+      }
+    };
+    // Closed before it finished: give the button back.
+    closedTimer = setInterval(() => {
+      if (!thanksTab.closed) return;
+      finish();
+      setDownloadBusy(false);
+    }, 1000);
   };
 
   const handleReset = () => {
     setNotice(null);
-    setDownloaded(false);
-    setDownloadTitle(null);
     setAttempted(false);
     postEngageRan.current = false;
     outboundStartedAt.current = null;
@@ -849,14 +771,6 @@ export default function DownloadGate({
                   : "cursor-not-allowed bg-white/[0.06] text-white/30"
             )}
           >
-            {/* The file arriving, as a fill behind the label. */}
-            {downloadBusy && downloadProgress !== null && downloadProgress >= 0 && (
-              <span
-                aria-hidden
-                className="absolute inset-y-0 left-0 bg-violet-300/60 transition-[width] duration-200 ease-out"
-                style={{ width: `${downloadProgress}%` }}
-              />
-            )}
             <span className="relative flex items-center gap-2">
               {downloadBusy ? (
                 <Spinner />
@@ -865,25 +779,9 @@ export default function DownloadGate({
                   <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" />
                 </svg>
               )}
-              {downloadBusy
-                ? downloadProgress === null
-                  ? "Getting your file…"
-                  : downloadProgress >= 0
-                    ? `Downloading… ${downloadProgress}%`
-                    : "Downloading…"
-                : downloaded
-                  ? "Download again"
-                  : "Download"}
+              {downloadBusy ? "Downloading in the new tab…" : "Download"}
             </span>
           </button>
-
-          <DownloadSuccess
-            show={downloaded}
-            trackTitle={downloadTitle ?? undefined}
-            featuredEmbedUrl={featuredEmbedUrl}
-            featuredTitle={featuredTitle}
-          />
-
 
           {notice && (
             <div role="status" className="rounded-2xl bg-white/5 px-4 py-3 text-xs text-white/70 ring-1 ring-white/10">
@@ -891,7 +789,7 @@ export default function DownloadGate({
             </div>
           )}
 
-          {(notice || downloaded) && (
+          {notice && (
             <button
               onClick={handleReset}
               className="block w-full text-center text-xs text-white/30 transition hover:text-white/70"

@@ -1,18 +1,16 @@
 import DownloadGate from "@/components/DownloadGate";
 import GatePlayer from "@/components/GatePlayer";
-import { nowPlayingEmbedUrl } from "@/lib/siteContent";
-import { getTrackPermalink } from "@/lib/tracks";
+import { coverForTrack, getTrackPermalink } from "@/lib/tracks";
 import { findTrack, getAllTracks } from "@/lib/trackStore";
 
 type PageProps = {
   params: { slug: string };
-  searchParams?: { previewThankYou?: string };
 };
 
 // Tracks added from the admin page must show up without a redeploy.
 export const dynamic = "force-dynamic";
 
-export default async function TrackPage({ params, searchParams }: PageProps) {
+export default async function TrackPage({ params }: PageProps) {
   const [track, tracks] = await Promise.all([
     findTrack(params.slug),
     getAllTracks()
@@ -21,12 +19,15 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
     return <main className="p-8 text-sm text-muted">Track not found.</main>;
   }
   const artistName = process.env.NEXT_PUBLIC_ARTIST_NAME?.trim() || "YVSH";
+  const artwork = await coverForTrack(track);
 
-  // getAllTracks puts the newest admin drop first - play that after download,
-  // unless this gate already is that song.
-  const newest = tracks[0];
-  const showFeatured = Boolean(newest && newest.slug !== track.slug);
-  const featuredPermalink = showFeatured ? getTrackPermalink(newest) : "";
+  // getAllTracks puts the newest admin drop first. After the download this
+  // tab turns into that song's SoundCloud page, behind the thank-you tab.
+  // Only a public soundcloud.com page will do - an API link isn't one.
+  const newestPermalink = tracks[0] ? getTrackPermalink(tracks[0]) : "";
+  const newestUrl = /^https:\/\/(on\.|m\.)?soundcloud\.com\//.test(newestPermalink)
+    ? newestPermalink
+    : undefined;
 
   return (
     <main className="relative z-10 min-h-screen overflow-hidden bg-[#0c0614]">
@@ -34,7 +35,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={track.artworkUrl}
+          src={artwork}
           alt=""
           className="h-full w-full scale-125 object-cover opacity-70 blur-[100px] saturate-150"
         />
@@ -47,7 +48,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
             <div className="mx-auto w-full max-w-sm lg:max-w-none">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={track.artworkUrl}
+                src={artwork}
                 alt={`${track.title} artwork`}
                 className="aspect-square w-full rounded-3xl object-cover shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
               />
@@ -72,14 +73,7 @@ export default async function TrackPage({ params, searchParams }: PageProps) {
               <div className="mt-8">
                 <DownloadGate
                   trackSlug={track.slug}
-                  featuredEmbedUrl={
-                    showFeatured && featuredPermalink
-                      ? nowPlayingEmbedUrl(featuredPermalink)
-                      : undefined
-                  }
-                  featuredTitle={showFeatured ? newest.title : undefined}
-                  newestSlug={newest?.slug}
-                  previewThankYou={searchParams?.previewThankYou === "1"}
+                  newestUrl={newestUrl}
                 />
               </div>
             </div>

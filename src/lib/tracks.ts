@@ -128,6 +128,38 @@ export const getTrackBySlug = (slug: string) =>
  * The embed URL already carries it as the `url` param, so new tracks work
  * without any extra config.
  */
+const PLACEHOLDER_ART = "/dont-stop-the-music.png";
+const coverCache = new Map<string, string>();
+
+/**
+ * The picture to show for a gate. Older tracks all point at one shared file,
+ * so those fall through to the artwork SoundCloud has for that upload.
+ */
+export const coverForTrack = async (track: TrackConfig): Promise<string> => {
+  const stored = track.artworkUrl;
+  const placeholder = !stored || stored === PLACEHOLDER_ART || stored.endsWith(PLACEHOLDER_ART);
+  if (!placeholder) return stored;
+
+  const permalink = getTrackPermalink(track);
+  if (!permalink) return stored || PLACEHOLDER_ART;
+  const cached = coverCache.get(permalink);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(
+      `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(permalink)}`,
+      { signal: AbortSignal.timeout(2500) }
+    );
+    if (!response.ok) return stored || PLACEHOLDER_ART;
+    const data = (await response.json()) as { thumbnail_url?: string };
+    const cover = data.thumbnail_url || stored || PLACEHOLDER_ART;
+    coverCache.set(permalink, cover);
+    return cover;
+  } catch {
+    return stored || PLACEHOLDER_ART;
+  }
+};
+
 export const getTrackPermalink = (track: TrackConfig) => {
   if (track.soundcloudUrl) {
     return track.soundcloudUrl;
