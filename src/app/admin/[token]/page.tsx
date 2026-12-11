@@ -51,7 +51,7 @@ type AdminTrack = {
   deletable: boolean;
   /** Null until a subscriber like + repost has been asked for on this gate. */
   announcement: Announcement | null;
-  /** Liked from the fan's account whenever they download another song. */
+  /** Liked and reposted from the fan's account whenever they download another song. */
   crossLike: boolean;
 };
 
@@ -680,8 +680,8 @@ function SubscriberPlanFields({
 }
 
 /**
- * "Like this song whenever a fan downloads one of my other songs." One
- * switch, because it's one yes/no - the gate names the songs to the fan.
+ * "Like and repost this song whenever a fan downloads one of my other songs."
+ * One switch, because it's one yes/no - the gate names the songs to the fan.
  */
 function CrossLikeField({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -693,10 +693,12 @@ function CrossLikeField({ on, onChange }: { on: boolean; onChange: (on: boolean)
       className="flex w-full items-center gap-4 rounded-xl border border-white/10 bg-black/20 p-4 text-left"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-white/85">Like on every download</span>
+        <span className="block text-sm font-medium text-white/85">
+          Like and repost on every download
+        </span>
         <span className="mt-0.5 block text-xs text-white/45">
-          When a fan downloads any of your other songs, their account likes this one too.
-          Covered in your Terms.
+          When a fan downloads any of your other songs, their account likes and
+          reposts this one too. Covered in your Terms.
         </span>
       </span>
       <span
@@ -970,7 +972,7 @@ function GateRow({
                 </span>
               )}
               {track.crossLike && (
-                <span className="ml-2 text-rose-300/70">♥ on every download</span>
+                <span className="ml-2 text-rose-300/70">♥↻ on every download</span>
               )}
             </span>
           </span>
@@ -1120,7 +1122,7 @@ function TracksManager({ token }: { token: string }) {
   // Off by default here too: sending a release to every subscriber's account
   // is a deliberate act, not the default consequence of adding a song.
   const [announceOnCreate, setAnnounceOnCreate] = useState(false);
-  // Like this new song whenever a fan downloads one of the others.
+  // Like and repost this new song whenever a fan downloads one of the others.
   const [crossLikeOnCreate, setCrossLikeOnCreate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

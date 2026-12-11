@@ -201,38 +201,72 @@ const detailOf = (error: unknown) =>
     ? `${error.status} ${error.body}`
     : String(error);
 
-/** How long a download waits on the extra likes before handing over the file
- * anyway - the fan is waiting on the button. */
-const CROSS_LIKE_BUDGET_MS = 6_000;
+/** How long a download waits on the extra like and repost before handing
+ * over the file anyway - the fan is waiting on the button. */
+const CROSS_LIKE_BUDGET_MS = 8_000;
+
+export type OtherSongEngagement = { liked: string[]; reposted: string[] };
+
+const emptyOtherSongs = (): OtherSongEngagement => ({ liked: [], reposted: [] });
 
 /**
- * Likes the artist's switched-on songs (see lib/crossLike.ts) from the fan
- * who is downloading `downloadedSlug`, using the connection they made to
- * unlock it. Likes only. Songs this browser already liked are skipped, so a
- * repeat download costs nothing, and nothing here can fail the download:
- * every error is logged and dropped.
+ * Likes and reposts the artist's switched-on songs (see lib/crossLike.ts)
+ * from the fan who is downloading `downloadedSlug`, using the connection they
+ * made to unlock it. A song this browser already liked and reposted is
+ * skipped, so a repeat download costs nothing. A song liked on an earlier
+ * download still gets the repost. Nothing here can fail the download: every
+ * error is logged and dropped.
  */
-export const likeOtherSongs = async (downloadedSlug: string): Promise<string[]> => {
-  if (!soundcloudConfigured()) return [];
+export const likeOtherSongs = async (
+  downloadedSlug: string
+): Promise<OtherSongEngagement> => {
+  if (!soundcloudConfigured()) return emptyOtherSongs();
   const gate = readGate();
-  if (!gate.accessToken) return [];
+  if (!gate.accessToken) return emptyOtherSongs();
 
   const slugs = (await getCrossLikeSlugs())
-    .filter((slug) => slug !== downloadedSlug && !gate.engagement?.[slug]?.liked)
+    .filter((slug) => {
+      if (slug === downloadedSlug) return false;
+      const done = gate.engagement?.[slug];
+      return !done?.liked || !done?.reposted;
+    })
     .slice(0, MAX_CROSS_LIKES);
-  if (!slugs.length) return [];
+  if (!slugs.length) return emptyOtherSongs();
 
   const accessToken = await getValidAccessToken();
-  if (!accessToken) return [];
+  if (!accessToken) return emptyOtherSongs();
 
   const liked: string[] = [];
+  const reposted: string[] = [];
   const work = (async () => {
     // One at a time: a burst of parallel writes from one account is exactly
     // the pattern SoundCloud reacts to.
     for (const slug of slugs) {
+      const previous = gate.engagement?.[slug] || {};
       try {
         const trackId = await getTrackId(accessToken, slug);
-        if (trackId && (await likeTrack(accessToken, trackId))) liked.push(slug);
+        if (!trackId) continue;
+        if (!previous.liked) {
+          try {
+            if (await likeTrack(accessToken, trackId)) liked.push(slug);
+          } catch (error) {
+            console.log(`[gate] cross-like ${slug} FAILED: ${detailOf(error)}`);
+            const kind = describeError(error);
+            if (kind === "blocked" || kind === "rate_limited" || kind === "reconnect") break;
+          }
+        }
+        if (!previous.reposted) {
+          try {
+            if (await repostTrack(accessToken, trackId)) reposted.push(slug);
+          } catch (error) {
+            // A rejected write can still mean they already reposted it.
+            if (await checkReposted(accessToken, trackId)) {
+              reposted.push(slug);
+            } else {
+              throw error;
+            }
+          }
+        }
       } catch (error) {
         console.log(`[gate] cross-like ${slug} FAILED: ${detailOf(error)}`);
         // Blocked or rate limited means the rest will fail the same way.
@@ -245,16 +279,23 @@ export const likeOtherSongs = async (downloadedSlug: string): Promise<string[]> 
 
   // One cookie write for all of them, from a snapshot taken now, rather than
   // a read-modify-write per song.
-  const done = [...liked];
-  if (done.length) {
+  if (liked.length || reposted.length) {
     const current = readGate().engagement || {};
+    const touched = new Set([...liked, ...reposted]);
     writeGate({
       engagement: Object.fromEntries(
-        done.map((slug) => [slug, { ...(current[slug] || {}), liked: true }])
+        [...touched].map((slug) => [
+          slug,
+          {
+            ...(current[slug] || {}),
+            ...(liked.includes(slug) ? { liked: true } : {}),
+            ...(reposted.includes(slug) ? { reposted: true } : {})
+          }
+        ])
       )
     });
   }
-  return done;
+  return { liked, reposted };
 };
 
 /**

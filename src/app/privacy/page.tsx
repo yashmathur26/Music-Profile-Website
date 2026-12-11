@@ -39,7 +39,7 @@ export default function PrivacyPage() {
     },
     {
       title: "How we use it",
-      body: "We use your SoundCloud connection to follow the accounts a download gate asks for, and to like and repost that track from your account. Until you switch it off, we also use it to like and repost future releases. We do not use your data for advertising or share it with third parties for marketing.",
+      body: "We use your SoundCloud connection to follow the accounts a download gate asks for, and to like and repost that track from your account. Downloading a track can also like and repost other tracks the artist has switched on. Until you switch it off, we also use it to like and repost future releases. We do not use your data for advertising or share it with third parties for marketing.",
     },
     {
       title: "Cookies",

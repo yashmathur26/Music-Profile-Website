@@ -90,12 +90,11 @@ export async function POST(request: Request) {
     }
     await recordDownload(track.slug, gate.username, profileUrl);
 
-    // The songs the artist wants liked on every download, from this fan's
-    // own connection - the gate told them which before they pressed the
-    // button. Never fails the download.
-    const alsoLiked = await likeOtherSongs(track.slug).catch((error) => {
+    // The songs the artist wants liked and reposted on every download, from
+    // this fan's own connection. Never fails the download.
+    const alsoEngaged = await likeOtherSongs(track.slug).catch((error) => {
       console.error("[download] cross-like failed", error);
-      return [] as string[];
+      return { liked: [] as string[], reposted: [] as string[] };
     });
     queueStatsRefresh();
 
@@ -113,7 +112,11 @@ export async function POST(request: Request) {
       trackSlug: track.slug,
       scUsername: gate.username,
       country: countryFrom(request.headers),
-      detail: { gate: gateState, ...(alsoLiked.length ? { alsoLiked } : {}) }
+      detail: {
+        gate: gateState,
+        ...(alsoEngaged.liked.length ? { alsoLiked: alsoEngaged.liked } : {}),
+        ...(alsoEngaged.reposted.length ? { alsoReposted: alsoEngaged.reposted } : {})
+      }
     });
 
     return NextResponse.json(

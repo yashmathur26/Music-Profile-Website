@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
       await setCrossLike(slug, true);
     } catch (error) {
       announcementError =
-        "The gate is live, but liking it on other downloads didn't switch on: " +
+        "The gate is live, but liking and reposting it on other downloads didn't switch on: " +
         (error instanceof Error ? error.message : "save failed.");
     }
   }

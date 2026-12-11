@@ -262,14 +262,16 @@ jumps ahead of a running rollout in the cron, and the panel asks the scheduler
 to run straight away, so it's usually off within a minute or two. All the
 SoundCloud writes still happen in the one cron.
 
-### Like on every download
+### Like and repost on every download
 
-A separate per-song switch, **Like on every download**, on the create and
-edit forms. When a connected fan downloads *any other* song, the download
-also likes every switched-on song from their account, one after another,
-within six seconds, never failing the download. Likes only, never reposts.
-It's disclosed in the Terms ("Likes on other songs"), not on the gate. The list lives in `site_config` under the key `cross_like` (up to 10
-songs), so it needs no migration and works for the hard-coded gates too.
+A separate per-song switch, **Like and repost on every download**, on the
+create and edit forms. When a connected fan downloads *any other* song, the
+download also likes and reposts every switched-on song from their account,
+one after another, within eight seconds, never failing the download. A song
+already liked on an earlier download still gets the repost. It's disclosed
+in the Terms ("Likes and reposts on other songs"), not on the gate. The list
+lives in `site_config` under the key `cross_like` (up to 10 songs), so it
+needs no migration and works for the hard-coded gates too.
 
 The same API-terms caution as above applies: these are writes the fan didn't
 press a button for.

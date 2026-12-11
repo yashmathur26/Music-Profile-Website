@@ -5,9 +5,9 @@ import { createServerSupabase } from "@/lib/supabaseServer";
  *
  * The artist switches this on per song from the admin portal. A fan who
  * unlocks one download is connected to SoundCloud at that moment, so the
- * download also likes each switched-on song from their account - likes only,
- * never a repost, since a like is private and a repost lands in their
- * followers' feeds. The Terms cover it, under "Likes on other songs".
+ * download also likes and reposts each switched-on song from their account.
+ * A repost shows on their profile and in their followers' feeds. The Terms
+ * cover it, under "Likes and reposts on other songs".
  *
  * Kept as one list in site_config rather than a gate_tracks column: it works
  * for the hard-coded gates too, and needs no migration.
@@ -56,7 +56,9 @@ export const setCrossLike = async (slug: string, on: boolean) => {
   const current = await getCrossLikeSlugs();
   if (on === current.includes(slug)) return;
   if (on && current.length >= MAX_CROSS_LIKES) {
-    throw new Error(`Up to ${MAX_CROSS_LIKES} songs can be liked on every download.`);
+    throw new Error(
+      `Up to ${MAX_CROSS_LIKES} songs can be liked and reposted on every download.`
+    );
   }
   await save(on ? [...current, slug] : current.filter((s) => s !== slug));
 };

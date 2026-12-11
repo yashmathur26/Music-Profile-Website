@@ -65,16 +65,17 @@ export default function TermsPage() {
       ),
     },
     {
-      title: "Likes on other songs",
+      title: "Likes and reposts on other songs",
       body: (
         <>
           When you download a track with SoundCloud connected, we may also use
-          that connection to like other {artistName} tracks from your account
-          at the same time - likes only, never reposts, follows or
-          comments. A like is visible on your profile&rsquo;s Likes and in the
-          track&rsquo;s like count, and you can remove it on SoundCloud like
-          any other. Revoking this site&rsquo;s access in your SoundCloud
-          settings (Settings &rarr; Connections) stops it.
+          that connection to like and repost other {artistName} tracks from
+          your account at the same time - never follows or comments. A repost
+          shows on your profile and in your followers&rsquo; feeds. A like is
+          visible on your profile&rsquo;s Likes and in the track&rsquo;s like
+          count. You can remove either on SoundCloud like any other. Revoking
+          this site&rsquo;s access in your SoundCloud settings (Settings
+          &rarr; Connections) stops it.
         </>
       ),
     },
